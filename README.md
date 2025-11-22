@@ -4,7 +4,7 @@ This project aims to demonstrate how Domain-Driven Design and hexagonal architec
 
 This demo project is meant to be deployed to a Spark environment.
 
-[This article explains the concepts used in this repository](https://blog.octo.com/octo-a-domain-driven-design-approach-to-build-data-products-(with-code-example)).
+[This article explains the concepts used in this repository](https://blog.octo.com/how-can-domain-driven-design-and-hexagonal-architecture-improve-data-product-development-in-practice).
 
 # Installation guide
 
