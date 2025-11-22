@@ -1,0 +1,165 @@
+domains:
+  - name: "data_governance"
+    description: "Universal domain covering data quality, schema management, and architectural patterns. These concepts apply across all business domains."
+    ddd_patterns:
+
+      # VALUE OBJECTS - Immutable concepts defined by their attributes
+      value_objects:
+
+        - name: DataQualityStatus
+          description: "Status of a data quality evaluation (FAILED, SUCCEEDED)."
+          purpose: "Represents the outcome of DQ rule execution."
+          implementation: "Enum with FAILED and SUCCEEDED states."
+
+        - name: DQCriticity
+          description: "Severity level of a data quality rule (WARNING, CRITICAL)."
+          purpose: "Determines the impact level when DQ rules fail."
+          values: ["WARNING", "CRITICAL"]
+
+        - name: DQActionOnFail
+          description: "Action to take when a data quality rule fails."
+          purpose: "Defines system behavior on DQ rule failure."
+          values: ["ABORT_WORKFLOW", "REMOVE_ROW", "FLAG_ROW", "LOG_ONLY"]
+
+        - name: DataQualityResult
+          description: "Result of a single data quality rule evaluation."
+          purpose: "Encapsulates the outcome of evaluating one DQ rule against a dataset."
+          attributes:
+            - dqr_id: "ID of the evaluated rule"
+            - status: "DataQualityStatus (FAILED/SUCCEEDED)"
+            - failed_row_count: "Number of rows that failed the rule"
+            - total_row_count: "Total number of rows evaluated"
+            - error_message: "Optional description of the failure"
+
+        - name: Schema
+          description: "Immutable definition of a data structure with fields and types."
+          purpose: "Defines expected structure for data validation and type enforcement."
+          attributes:
+            - fields: "Tuple of SchemaField objects defining the structure"
+
+        - name: SchemaField
+          description: "Single field definition within a schema."
+          purpose: "Defines name, type, and constraints for one column."
+          attributes:
+            - name: "Column name"
+            - data_type: "DataType enum value"
+            - nullable: "Whether nulls are allowed"
+
+        - name: DataType
+          description: "Supported data types in the system."
+          purpose: "Standardizes type definitions across different engines."
+          values: ["STRING", "INTEGER", "DOUBLE", "DATETIME", "DATE"]
+
+      # ENTITIES - Objects with unique identity and lifecycle
+      entities:
+
+        - name: Dataframe
+          description: "Domain wrapper around backend dataframe engines (Pandas/Spark)."
+          purpose: "Provides domain-specific operations while abstracting the underlying engine."
+          identity: "Unique dataframe_id"
+          capabilities:
+            - "Schema enforcement and validation"
+            - "Backend engine abstraction"
+            - "Domain-aware data operations"
+
+        - name: DataQualityRule
+          description: "Abstract entity defining how to evaluate data quality."
+          purpose: "Encapsulates business rules for validating data integrity."
+          identity: "Unique dqr_id"
+          attributes:
+            - dqr_id: "Unique identifier"
+            - criticity: "DQCriticity level"
+            - action_on_fail: "DQActionOnFail behavior"
+          behavior:
+            - evaluate_dataframe: "Evaluates a dataframe and returns DataQualityResult"
+
+        - name: TransformationRule
+          description: "Abstract entity defining data transformation logic."
+          purpose: "Encapsulates business logic for transforming data between states."
+          identity: "Unique tfr_id"
+          attributes:
+            - tfr_id: "Unique identifier"
+          behavior:
+            - transform_dataframe: "Applies transformation to a dataframe"
+
+      # AGGREGATES - Consistency boundaries grouping related entities
+      aggregates:
+
+        - name: Table
+          description: "Aggregate defining a table with its schema and quality rules."
+          purpose: "Maintains consistency between table definition and its validation rules."
+          aggregate_root: "Table entity"
+          contains:
+            - "Table metadata (name, schema)"
+            - "Collection of DataQualityRule entities"
+            - "Schema enforcement settings"
+          invariants:
+            - "All DQ rules must be compatible with the table schema"
+            - "Schema enforcement can be enabled/disabled consistently"
+          operations:
+            - evaluate_dataframe_compatibility: "Validates dataframe against all rules"
+
+        - name: DataQualityReport
+          description: "Aggregate collecting multiple DQ evaluation results for a table."
+          purpose: "Provides consolidated view of data quality across all rules."
+          aggregate_root: "DataQualityReport entity"
+          contains:
+            - "Collection of DataQualityResult objects"
+            - "Overall status calculation"
+            - "Table identification"
+          operations:
+            - add_a_data_quality_result: "Adds individual DQ result"
+            - get_overall_status: "Computes aggregate status"
+
+        - name: TransformationFlow
+          description: "Aggregate sequencing multiple transformation rules."
+          purpose: "Ensures ordered execution of dependent transformations."
+          aggregate_root: "TransformationFlow entity"
+          contains:
+            - "Ordered sequence of TransformationRule entities"
+            - "Flow execution metadata"
+          invariants:
+            - "Rules must be executed in defined order"
+            - "Dependencies between rules must be satisfied"
+          operations:
+            - apply_transformations: "Executes all rules in sequence"
+
+  - name: "architectural_patterns"
+    description: "Technical patterns and concepts used across the system."
+
+    patterns:
+      - name: "Medallion Architecture"
+        description: "Bronze/Silver/Gold layered data architecture pattern."
+        layers:
+          - bronze: "Raw data ingestion with minimal processing"
+          - silver: "Cleaned and standardized data"
+          - gold: "Analytics-ready aggregated data"
+        validation_strategies:
+          - bronze: "CRITICAL validation with ABORT_WORKFLOW"
+          - silver: "WARNING validation with REMOVE_ROW"
+          - gold: "WARNING validation with FLAG_ROW"
+
+      - name: "Hexagonal Architecture"
+        description: "Ports and adapters pattern for technology independence."
+        components:
+          - domain: "Business logic isolated from technology"
+          - application: "Use cases and port definitions"
+          - adapters: "Technology implementations (Pandas, Spark, Delta Lake)"
+
+      - name: "Domain-Driven Design"
+        description: "Tactical patterns for domain modeling."
+        tactical_patterns:
+          - value_objects: "Immutable objects defined by attributes"
+          - entities: "Objects with unique identity and lifecycle"
+          - aggregates: "Consistency boundaries grouping related objects"
+
+    technology_abstractions:
+      - name: "DataFrameEngine"
+        description: "Abstract interface for dataframe operations."
+        purpose: "Enables swapping between Pandas, Spark, and other engines."
+        implementations: ["PandasDataFrameEngine", "SparkDataFrameEngine"]
+
+      - name: "DataSource/DataTarget"
+        description: "Abstract interfaces for data access."
+        purpose: "Enables swapping between CSV, Delta Lake, and other storage."
+        implementations: ["CSVDataSource", "DeltaDataSourceTarget", "InMemoryDataSourceTarget"]

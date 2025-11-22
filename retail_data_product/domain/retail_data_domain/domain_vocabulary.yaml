@@ -1,0 +1,171 @@
+domains:
+  - name: "retail_data_domain"
+    description: "Business domain for e-commerce retail operations, organized using medallion architecture (Bronze/Silver/Gold layers)."
+    medallion_architecture:
+
+      bronze_layer:
+        description: "Raw data ingestion with minimal transformation, critical validation only."
+        validation_strategy: "CRITICAL rules with ABORT_WORKFLOW - stop processing on validation failure."
+
+        data_quality_rules:
+          - name: OrderIdNotNullRule
+            description: "Validates that order_id is never null in raw data."
+            criticity: "CRITICAL"
+            action_on_fail: "ABORT_WORKFLOW"
+            business_rationale: "Order ID is the primary key for all downstream processing."
+
+          - name: ValidCustomerIdRule
+            description: "Validates that customer_id follows expected format."
+            criticity: "CRITICAL"
+            action_on_fail: "ABORT_WORKFLOW"
+            business_rationale: "Invalid customer IDs break customer analytics."
+
+          - name: NonNegativeAmountRule
+            description: "Ensures total_amount is not negative."
+            criticity: "CRITICAL"
+            action_on_fail: "ABORT_WORKFLOW"
+            business_rationale: "Negative amounts indicate data corruption."
+
+        transformation_rules:
+          - name: RawDataIngestionRule
+            description: "Minimal transformation for raw data ingestion."
+            transformation_type: "ingestion"
+            purpose: "Preserve raw data structure with basic type conversion."
+
+        tables:
+          - name: OrdersRaw
+            description: "Raw orders from E commerce system, unprocessed."
+            schema_enforcement: true
+            primary_key: "order_id"
+            refresh_frequency: "Every 4 hours"
+
+          - name: PaymentsRaw
+            description: "Raw payment data from payment processor."
+            schema_enforcement: true
+            primary_key: "payment_id"
+            refresh_frequency: "Every hour"
+
+          - name: CampaignsRaw
+            description: "Raw campaign data from marketing systems."
+            schema_enforcement: true
+            primary_key: "campaign_id"
+            refresh_frequency: "Daily"
+
+      silver_layer:
+        description: "Cleaned and standardized data with business rules applied."
+        validation_strategy: "WARNING rules with REMOVE_ROW - remove invalid rows and continue processing."
+
+        data_quality_rules:
+          - name: ValidPaymentStatusRule
+            description: "Validates payment status against allowed values."
+            criticity: "WARNING"
+            action_on_fail: "REMOVE_ROW"
+            allowed_values: ["success", "failed", "refunded", "pending"]
+
+          - name: ConsistentDateFormatRule
+            description: "Ensures all dates follow ISO format."
+            criticity: "WARNING"
+            action_on_fail: "REMOVE_ROW"
+            business_rationale: "Inconsistent dates break temporal analytics."
+
+          - name: PositiveAmountRule
+            description: "Validates that cleaned amounts are positive."
+            criticity: "WARNING"
+            action_on_fail: "REMOVE_ROW"
+
+        transformation_rules:
+          - name: CleanPaymentStatusRule
+            description: "Standardizes payment status values."
+            transformation_type: "cleaning"
+            logic: "Maps various status formats to standard values."
+
+          - name: ConvertCurrencyRule
+            description: "Converts all amounts to standard currency (EUR)."
+            transformation_type: "standardization"
+            logic: "Apply exchange rates and currency conversion."
+
+          - name: EnrichCustomerRule
+            description: "Adds customer segment and demographic data."
+            transformation_type: "enrichment"
+            dependencies: ["customer_master_data"]
+
+        tables:
+          - name: OrdersCleaned
+            description: "Cleaned orders with standardized formats."
+            source: "OrdersRaw"
+            transformations_applied: ["CleanPaymentStatusRule", "ConvertCurrencyRule"]
+
+          - name: PaymentsCleaned
+            description: "Cleaned payment data with validated statuses."
+            source: "PaymentsRaw"
+            transformations_applied: ["CleanPaymentStatusRule"]
+
+          - name: CampaignsCleaned
+            description: "Cleaned campaign data with enriched attributes."
+            source: "CampaignsRaw"
+            transformations_applied: ["EnrichCustomerRule"]
+
+      gold_layer:
+        description: "Analytics-ready data aggregated for business insights."
+        validation_strategy: "WARNING rules with FLAG_ROW - flag issues but keep data for analytics."
+
+        data_quality_rules:
+          - name: ROIConsistencyRule
+            description: "Validates ROI calculations are mathematically consistent."
+            criticity: "WARNING"
+            action_on_fail: "FLAG_ROW"
+            business_rationale: "Analytics can proceed with flagged inconsistencies."
+
+          - name: CompleteCampaignDataRule
+            description: "Flags incomplete campaign attribution data."
+            criticity: "WARNING"
+            action_on_fail: "FLAG_ROW"
+            impact: "Affects attribution accuracy but not core metrics."
+
+        transformation_rules:
+          - name: CalculateROIRule
+            description: "Computes ROI metrics for marketing campaigns."
+            transformation_type: "calculation"
+            formula: "ROI = (Revenue - Cost) / Cost"
+
+          - name: AggregateOrderMetricsRule
+            description: "Aggregates order metrics by time periods."
+            transformation_type: "aggregation"
+            granularity: ["daily", "weekly", "monthly"]
+
+        tables:
+          - name: CampaignROIs
+            description: "Campaign performance metrics with ROI calculations."
+            aggregation_level: "campaign_id, month"
+            key_metrics: ["revenue", "cost", "roi", "order_count"]
+
+          - name: SalesDashboard
+            description: "Executive dashboard metrics for sales performance."
+            aggregation_level: "daily, weekly, monthly"
+            key_metrics: ["total_revenue", "order_count", "avg_order_value"]
+
+          - name: CustomerLifetimeValue
+            description: "Customer analytics with lifetime value calculations."
+            aggregation_level: "customer_id"
+            key_metrics: ["total_spent", "order_frequency", "ltv"]
+
+        transformation_flows:
+          - name: CampaignAttributionFlow
+            description: "Links orders to campaigns for attribution analysis."
+            sequence: ["CleanPaymentStatusRule", "EnrichCustomerRule", "CalculateROIRule"]
+
+          - name: SalesAnalyticsFlow
+            description: "Generates comprehensive sales analytics."
+            sequence: ["ConvertCurrencyRule", "AggregateOrderMetricsRule"]
+
+          - name: CustomerInsightsFlow
+            description: "Produces customer behavior and value analytics."
+            sequence: ["EnrichCustomerRule", "AggregateOrderMetricsRule"]
+
+          - name: RevenueOptimizationFlow
+            description: "Analyzes revenue patterns for optimization."
+            sequence: ["CalculateROIRule", "AggregateOrderMetricsRule"]
+
+          - name: MarketingEffectivenessFlow
+            description: "Evaluates marketing campaign effectiveness."
+            sequence: ["CleanPaymentStatusRule", "CalculateROIRule"]
