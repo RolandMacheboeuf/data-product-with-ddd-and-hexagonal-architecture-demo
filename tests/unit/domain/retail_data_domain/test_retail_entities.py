@@ -20,8 +20,7 @@ class TestOrderIdNotNull:
 
         # When/Then
         assert (
-            OrderIdNotNull().evaluate_dataframe(df).status
-            == DataQualityStatus.SUCCESSED
+            OrderIdNotNull().evaluate_dataframe(df).status == DataQualityStatus.PASSED
         )
 
     def test_order_id_not_null_rule_fails_on_missing_column(self):

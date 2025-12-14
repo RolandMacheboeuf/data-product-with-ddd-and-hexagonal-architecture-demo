@@ -48,6 +48,7 @@ class SchemaField:
     name: str
     data_type: DataType
     description: Optional[str] = None
+    nullable: bool = True
 
 
 @dataclass(frozen=True)

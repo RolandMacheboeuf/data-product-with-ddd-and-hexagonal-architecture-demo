@@ -15,7 +15,7 @@ class DataQualityStatus(Enum):
     """Status of a data quality evaluation."""
 
     FAILED = 0
-    SUCCESSED = 1
+    PASSED = 1
 
 
 class DQCriticity(Enum):
@@ -71,7 +71,7 @@ class DataQualityResult:
 # =============================================================================
 
 
-@dataclass
+@dataclass(frozen=True)
 class DataQualityRule:
     """
     Value Object representing a data quality rule definition.
@@ -104,7 +104,7 @@ class DataQualityRule:
         """
 
 
-@dataclass
+@dataclass(frozen=True)
 class FieldIsNotNullRule(DataQualityRule):
     """
     Ensures that every field element has a non-null value.
@@ -127,7 +127,7 @@ class FieldIsNotNullRule(DataQualityRule):
         elif not dataframe.colums_contains(self.field_name, None):
             return DataQualityResult(
                 dqr_name=self.dqr_id,
-                status=DataQualityStatus.SUCCESSED,
+                status=DataQualityStatus.PASSED,
                 action_fail=self.action_on_fail,
                 dq_criticiy=self.criticity,
                 message=f"{self.field_name} has no NULL values",

@@ -41,7 +41,7 @@ class DataQualityReport:
         """
         for dq_result in self.data_quality_results:
             assert (
-                dq_result.status == DataQualityStatus.SUCCESSED
+                dq_result.status == DataQualityStatus.PASSED
                 or dq_result.action_fail != DQActionOnFail.ABORT_WORKFLOW
             ), (
                 f"Data quality rule {dq_result.dqr_name} evaluated for table "

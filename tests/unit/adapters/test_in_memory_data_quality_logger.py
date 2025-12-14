@@ -23,7 +23,7 @@ class TestInMemoryDataQualityLogger:
         report.add_a_data_quality_result(
             DataQualityResult(
                 dqr_name="order_id_not_null",
-                status=DataQualityStatus.SUCCESSED,
+                status=DataQualityStatus.PASSED,
                 action_fail=DQActionOnFail.ABORT_WORKFLOW,
                 dq_criticiy=DQCriticity.CRITICAL,
                 message="All order IDs are valid",
@@ -39,7 +39,7 @@ class TestInMemoryDataQualityLogger:
         logged_entry = logger._dq_logs[0]
         assert logged_entry["table_name"] == "orders_raw"
         assert logged_entry["dqr_name"] == "order_id_not_null"
-        assert logged_entry["status"] == DataQualityStatus.SUCCESSED
+        assert logged_entry["status"] == DataQualityStatus.PASSED
         assert logged_entry["action_fail"] == DQActionOnFail.ABORT_WORKFLOW
         assert logged_entry["dq_criticiy"] == DQCriticity.CRITICAL
         assert logged_entry["message"] == "All order IDs are valid"
@@ -54,7 +54,7 @@ class TestInMemoryDataQualityLogger:
         report.add_a_data_quality_result(
             DataQualityResult(
                 dqr_name="payment_id_not_null",
-                status=DataQualityStatus.SUCCESSED,
+                status=DataQualityStatus.PASSED,
                 action_fail=DQActionOnFail.ABORT_WORKFLOW,
                 dq_criticiy=DQCriticity.CRITICAL,
                 message="All payment IDs are valid",
@@ -88,7 +88,7 @@ class TestInMemoryDataQualityLogger:
         report1.add_a_data_quality_result(
             DataQualityResult(
                 dqr_name="order_id_not_null",
-                status=DataQualityStatus.SUCCESSED,
+                status=DataQualityStatus.PASSED,
                 action_fail=DQActionOnFail.ABORT_WORKFLOW,
                 dq_criticiy=DQCriticity.CRITICAL,
                 message="OK",
@@ -99,7 +99,7 @@ class TestInMemoryDataQualityLogger:
         report2.add_a_data_quality_result(
             DataQualityResult(
                 dqr_name="campaign_id_not_null",
-                status=DataQualityStatus.SUCCESSED,
+                status=DataQualityStatus.PASSED,
                 action_fail=DQActionOnFail.ABORT_WORKFLOW,
                 dq_criticiy=DQCriticity.CRITICAL,
                 message="OK",

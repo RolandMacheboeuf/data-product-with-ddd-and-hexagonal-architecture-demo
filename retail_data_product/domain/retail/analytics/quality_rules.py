@@ -41,7 +41,7 @@ class RoiValueBoundsRule(DataQualityRule):
         if out_of_bounds == 0:
             return DataQualityResult(
                 dqr_name=self.dqr_id,
-                status=DataQualityStatus.SUCCESSED,
+                status=DataQualityStatus.PASSED,
                 action_fail=self.action_on_fail,
                 dq_criticiy=self.criticity,
                 message=f"All ROI values within bounds [{self.min_roi}, {self.max_roi}]",
@@ -72,7 +72,7 @@ class AvailableDataRule(DataQualityRule):
         if row_count > 0:
             return DataQualityResult(
                 dqr_name=self.dqr_id,
-                status=DataQualityStatus.SUCCESSED,
+                status=DataQualityStatus.PASSED,
                 action_fail=self.action_on_fail,
                 dq_criticiy=self.criticity,
                 message=f"Data available: {row_count} rows",

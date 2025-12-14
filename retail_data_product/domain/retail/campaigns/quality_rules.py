@@ -50,7 +50,7 @@ class ValidChannelRule(DataQualityRule):
         if invalid_count == 0:
             return DataQualityResult(
                 dqr_name=self.dqr_id,
-                status=DataQualityStatus.SUCCESSED,
+                status=DataQualityStatus.PASSED,
                 action_fail=self.action_on_fail,
                 dq_criticiy=self.criticity,
                 message="All channels are valid",

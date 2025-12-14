@@ -14,8 +14,8 @@ domains:
         - name: DataQualityStatus
           description: "Status of a data quality evaluation."
           purpose: "Represents the outcome of DQ rule execution."
-          implementation: "Enum with FAILED and SUCCESSED states."
-          values: ["FAILED", "SUCCESSED"]
+          implementation: "Enum with FAILED and PASS states."
+          values: ["FAILED", "PASS"]
 
         - name: DQCriticity
           description: "Severity level of a data quality rule."
@@ -33,7 +33,7 @@ domains:
           implementation: "Frozen dataclass"
           attributes:
             - dqr_name: "ID of the evaluated rule"
-            - status: "DataQualityStatus (FAILED/SUCCESSED)"
+            - status: "DataQualityStatus (FAILED/PASS)"
             - action_fail: "DQActionOnFail to apply"
             - dq_criticiy: "DQCriticity level"
             - message: "Description of the result"
