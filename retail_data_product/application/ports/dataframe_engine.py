@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, Optional, Protocol
 
-from ...domain.data_governance import Schema, DataType
+from ...domain.data_governance import Schema
 
 
 class DataFrameEngine(Protocol):
@@ -142,16 +142,6 @@ class DataFrameEngine(Protocol):
         """
         ...
 
-    def convert_column_type(self, column: str, target_type: DataType) -> None:
-        """
-        Converts a column to a specific data type.
-
-        Args:
-            column (str): The column name to convert.
-            target_type (str): The target type ('float', 'int', 'str', 'datetime').
-        """
-        ...
-
     def filter_rows_by_condition(
         self,
         column: str,
@@ -165,15 +155,6 @@ class DataFrameEngine(Protocol):
             column (str): The column name to filter on.
             operator: The comparison operator ('>', '<', '>=', '<=', '==', '!=').
             value (Any): The value to compare against.
-        """
-        ...
-
-    def select_columns(self, columns: list[str]) -> None:
-        """
-        Selects specific columns from the DataFrame, discarding others.
-
-        Args:
-            columns (list[str]): List of column names to keep.
         """
         ...
 
@@ -222,18 +203,6 @@ class DataFrameEngine(Protocol):
 
         Returns:
             int: The total number of rows.
-        """
-        ...
-
-    def get_min_max_values(self, column: str) -> tuple[Any, Any]:
-        """
-        Gets the minimum and maximum values for a column.
-
-        Args:
-            column (str): The column name.
-
-        Returns:
-            tuple[Any, Any]: A tuple of (min_value, max_value).
         """
         ...
 

@@ -1,14 +1,11 @@
-"""
-Minimalistic unit tests for EnrichOrders use case.
-"""
-
 import pytest
 
-from retail_data_product.adapters import (
+from tests.adapters import (
     InMemoryDataSource,
     InMemoryDataTarget,
-    PandasDataFrameEngine,
+    InMemoryDataQualityLogger,
 )
+from retail_data_product.adapters import PandasDataFrameEngine
 from retail_data_product.application.use_cases.silver.enrich_orders import (
     EnrichOrders,
 )
@@ -69,12 +66,14 @@ class TestEnrichOrders:
         orders_source = InMemoryDataSource(data=sample_orders_data)
         payments_source = InMemoryDataSource(data=sample_payments_data)
         target = InMemoryDataTarget(data=[])
+        dq_logger = InMemoryDataQualityLogger()
         use_case = EnrichOrders(
             orders_source=orders_source,
             payments_source=payments_source,
             orders_enriched_target=target,
             dataframe_engine=PandasDataFrameEngine,
             exchange_rates=exchange_rates,
+            data_quality_logger=dq_logger,
         )
 
         # When: Executing the use case

@@ -1,10 +1,16 @@
-from typing import Type, Optional
+from typing import Type, Sequence
 
-from ...ports import DataSource, DataTarget, DataFrameEngine
+from ...ports import DataSource, DataTarget, DataFrameEngine, DataQualityLogger
 from ..base_etl_use_case import BaseETLUseCase
 
-from ....domain.retail_data_domain import CampaignsEnriched, EnrichCampaignsTfFlow
-from ....domain.data_governance import Dataframe, Table, TransformationFlow
+from ....domain.data_governance import Dataframe, TableDefinition, DataQualityRule
+from ....domain.retail.campaigns import (
+    CAMPAIGNS_ENRICHED,
+    CampaignIdNotNull,
+    ValidChannelRule,
+    CleanChannelRule,
+    CalculateCampaignRevenueRule,
+)
 
 
 class EnrichCampaigns(BaseETLUseCase):
@@ -21,6 +27,7 @@ class EnrichCampaigns(BaseETLUseCase):
         orders_source: DataSource,
         campaigns_enriched_target: DataTarget,
         dataframe_engine: Type[DataFrameEngine],
+        data_quality_logger: DataQualityLogger,
     ):
         """
         Args:
@@ -28,17 +35,26 @@ class EnrichCampaigns(BaseETLUseCase):
             orders_source (DataSource): silver.orders_cleaned table
             campaigns_enriched_target (DataTarget): silver.campaigns_enriched table
             dataframe_engine (Type[DataFrameEngine]): data processing engine
+            data_quality_logger (DataQualityLogger): logger for data quality results
         """
-        super().__init__(campaigns_enriched_target, dataframe_engine)
+        super().__init__(
+            campaigns_enriched_target, dataframe_engine, data_quality_logger
+        )
         self._campaigns_source = campaigns_source
         self._orders_source = orders_source
 
     def fetch_data(self) -> Dataframe:
         return self._campaigns_source.fetch(self._dataframe_engine)
 
-    def get_transformation_flow(self) -> Optional[TransformationFlow]:
-        orders_df = self._orders_source.fetch(self._dataframe_engine)
-        return EnrichCampaignsTfFlow(orders_df)
+    def get_target_table(self) -> TableDefinition:
+        return CAMPAIGNS_ENRICHED
 
-    def get_target_table(self) -> Table:
-        return CampaignsEnriched()
+    def get_quality_rules(self) -> Sequence[DataQualityRule]:
+        return (CampaignIdNotNull(), ValidChannelRule())
+
+    def get_transformation_rules(self) -> Sequence:
+        orders_df = self._orders_source.fetch(self._dataframe_engine)
+        return (
+            CleanChannelRule(),
+            CalculateCampaignRevenueRule(orders_df=orders_df),
+        )

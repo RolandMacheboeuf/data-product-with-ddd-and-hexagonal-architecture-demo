@@ -1,15 +1,13 @@
-from .aggregates import *
 from .entities import *
 from .value_objects import *
+from .services import *
 
 
 __all__ = [
-    "Table",
-    "DataQualityReport",
-    "TransformationFlow",
+    # Entities
     "Dataframe",
-    "DataQualityRule",
-    "TransformationRule",
+    "DataQualityReport",
+    # Value Objects
     "DataQualityStatus",
     "DQActionOnFail",
     "DQCriticity",
@@ -17,5 +15,11 @@ __all__ = [
     "Schema",
     "SchemaField",
     "DataType",
+    "TableDefinition",
+    "DataQualityRule",
+    "TransformationRule",
+    # Pre-built Rules
     "FieldIsNotNullRule",
+    # Services
+    "DataQualityChecker",
 ]

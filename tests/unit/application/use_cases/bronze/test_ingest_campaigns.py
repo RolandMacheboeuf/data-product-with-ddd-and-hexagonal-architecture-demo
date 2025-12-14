@@ -1,16 +1,11 @@
-"""
-Minimalistic unit tests for IngestCampaigns use case.
-
-Tests the basic ingestion workflow using in-memory adapters and Pandas.
-"""
-
 import pytest
 
-from retail_data_product.adapters import (
+from tests.adapters import (
     InMemoryDataSource,
     InMemoryDataTarget,
-    PandasDataFrameEngine,
+    InMemoryDataQualityLogger,
 )
+from retail_data_product.adapters import PandasDataFrameEngine
 from retail_data_product.application.use_cases.bronze.ingest_campaigns import (
     IngestCampaigns,
 )
@@ -39,10 +34,12 @@ class TestIngestCampaigns:
         # Given: A use case configured with in-memory adapters
         source = InMemoryDataSource(data=sample_campaigns_data)
         target = InMemoryDataTarget(data=[])
+        dq_logger = InMemoryDataQualityLogger()
         use_case = IngestCampaigns(
             campaigns_source=source,
             campaigns_target=target,
             dataframe_engine=PandasDataFrameEngine,
+            data_quality_logger=dq_logger,
         )
 
         # When: Executing the use case

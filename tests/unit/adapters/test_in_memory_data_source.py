@@ -1,6 +1,7 @@
 from typing import Optional, Type
 
-from retail_data_product.adapters import InMemoryDataSource, PandasDataFrameEngine
+from tests.adapters import InMemoryDataSource
+from retail_data_product.adapters import PandasDataFrameEngine
 from retail_data_product.application.ports import DataFrameEngine, DataSource
 from retail_data_product.domain.data_governance import Schema
 from tests.templates.ports.test_data_sources import DataSourceTestTemplate

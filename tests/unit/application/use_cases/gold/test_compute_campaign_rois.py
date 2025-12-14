@@ -1,14 +1,11 @@
-"""
-Minimalistic unit tests for ComputeCampaignROIs use case.
-"""
-
 import pytest
 
-from retail_data_product.adapters import (
+from tests.adapters import (
     InMemoryDataSource,
     InMemoryDataTarget,
-    PandasDataFrameEngine,
+    InMemoryDataQualityLogger,
 )
+from retail_data_product.adapters import PandasDataFrameEngine
 from retail_data_product.application.use_cases.gold.compute_campaign_rois import (
     ComputeCampaignROIs,
 )
@@ -41,10 +38,12 @@ class TestComputeCampaignROIs:
         # Given: A use case configured with in-memory adapters
         source = InMemoryDataSource(data=sample_campaigns_enriched_data)
         target = InMemoryDataTarget(data=[])
+        dq_logger = InMemoryDataQualityLogger()
         use_case = ComputeCampaignROIs(
             campaigns_enriched_source=source,
             campaign_rois_target=target,
             dataframe_engine=PandasDataFrameEngine,
+            data_quality_logger=dq_logger,
         )
 
         # When: Executing the use case

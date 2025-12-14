@@ -224,19 +224,6 @@ class DataFrameEngineTestTemplate(
         assert result[0]["name"] == "alice"
         assert result[1]["name"] == "bob"
 
-    def test_select_columns(self):
-        """Test selecting specific columns"""
-        # Given
-        data = [{"id": 1, "name": "Alice", "age": 30, "city": "NYC"}]
-        engine = self.create_dataframe_from_list_of_dict(data)
-
-        # When
-        engine.select_columns(["id", "name"])
-
-        # Then
-        result = engine.collect()
-        assert set(result[0].keys()) == {"id", "name"}
-
     def test_colums_contains_value(self):
         """Test checking if column contains a value"""
         # Given
@@ -269,21 +256,6 @@ class DataFrameEngineTestTemplate(
         result = engine.collect()
         assert "new_name" in result[0]
         assert "old_name" not in result[0]
-
-    def test_convert_column_type(self):
-        """Test converting column types"""
-        # Given
-        data = [{"id": "1", "value": "10.5"}, {"id": "2", "value": "20.3"}]
-        engine = self.create_dataframe_from_list_of_dict(data)
-
-        # When
-        engine.convert_column_type("id", DataType.INTEGER)
-        engine.convert_column_type("value", DataType.DOUBLE)
-
-        # Then
-        result = engine.collect()
-        assert isinstance(result[0]["id"], int)
-        assert isinstance(result[0]["value"], float)
 
     def test_deduplicate_on_column(self):
         """Test deduplication keeping last occurrence"""
@@ -339,19 +311,6 @@ class DataFrameEngineTestTemplate(
 
         # Then
         assert count == 3
-
-    def test_get_min_max_values(self):
-        """Test getting min and max values"""
-        # Given
-        data = [{"id": 1, "value": 10}, {"id": 2, "value": 50}, {"id": 3, "value": 30}]
-        engine = self.create_dataframe_from_list_of_dict(data)
-
-        # When
-        min_val, max_val = engine.get_min_max_values("value")
-
-        # Then
-        assert min_val == 10
-        assert max_val == 50
 
     def test_join_left(self):
         """Test left join"""

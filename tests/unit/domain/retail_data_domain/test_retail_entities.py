@@ -1,8 +1,12 @@
 import pytest
 
 from retail_data_product.adapters import PandasDataFrameEngine
-from retail_data_product.domain.data_governance import Dataframe, DataQualityStatus
-from retail_data_product.domain.retail_data_domain import OrderIdNotNullRule, OrdersRaw
+from retail_data_product.domain.data_governance import (
+    Dataframe,
+    DataQualityStatus,
+    DataQualityChecker,
+)
+from retail_data_product.domain.retail.orders import OrderIdNotNull, ORDERS_RAW
 
 
 class TestOrderIdNotNull:
@@ -13,20 +17,23 @@ class TestOrderIdNotNull:
                 [{"order_id": 1}, {"order_id": 2}]
             )
         )
-        rule = OrderIdNotNullRule()
 
         # When/Then
-        assert rule.evaluate_dataframe(df).status == DataQualityStatus.SUCCESSED
+        assert (
+            OrderIdNotNull().evaluate_dataframe(df).status
+            == DataQualityStatus.SUCCESSED
+        )
 
     def test_order_id_not_null_rule_fails_on_missing_column(self):
         # Given
         df = Dataframe(
             PandasDataFrameEngine.create_from_list_of_dict([{"other_column": 1}])
         )
-        rule = OrderIdNotNullRule()
 
         # When/Then
-        assert rule.evaluate_dataframe(df).status == DataQualityStatus.FAILED
+        assert (
+            OrderIdNotNull().evaluate_dataframe(df).status == DataQualityStatus.FAILED
+        )
 
     def test_order_id_not_null_rule_fails_on_null_value(self):
         # Given
@@ -35,10 +42,11 @@ class TestOrderIdNotNull:
                 [{"order_id": 1}, {"order_id": None}]
             )
         )
-        rule = OrderIdNotNullRule()
 
         # When/Then
-        assert rule.evaluate_dataframe(df).status == DataQualityStatus.FAILED
+        assert (
+            OrderIdNotNull().evaluate_dataframe(df).status == DataQualityStatus.FAILED
+        )
 
 
 class TestOrderTableEvaluation:
@@ -49,10 +57,10 @@ class TestOrderTableEvaluation:
                 [{"order_id": 123}, {"order_id": 456}]
             )
         )
-        table = OrdersRaw()
 
         # When/Then
-        table.evaluate_dataframe_compatibility(df).assert_no_critical_dq_are_failed()
+        report = DataQualityChecker.check(df, [OrderIdNotNull()], ORDERS_RAW.name)
+        report.assert_no_critical_dq_are_failed()
 
     def test_orders_raw_fails_on_invalid_data(self):
         # Given
@@ -61,10 +69,8 @@ class TestOrderTableEvaluation:
                 [{"order_id": 123}, {"order_id": None}]
             )
         )
-        table = OrdersRaw()
 
         # When/Then
+        report = DataQualityChecker.check(df, [OrderIdNotNull()], ORDERS_RAW.name)
         with pytest.raises(AssertionError):
-            table.evaluate_dataframe_compatibility(
-                df
-            ).assert_no_critical_dq_are_failed()
+            report.assert_no_critical_dq_are_failed()

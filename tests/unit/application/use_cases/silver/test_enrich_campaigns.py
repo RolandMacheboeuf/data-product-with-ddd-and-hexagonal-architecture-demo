@@ -1,14 +1,11 @@
-"""
-Minimalistic unit tests for EnrichCampaigns use case.
-"""
-
 import pytest
 
-from retail_data_product.adapters import (
+from tests.adapters import (
     InMemoryDataSource,
     InMemoryDataTarget,
-    PandasDataFrameEngine,
+    InMemoryDataQualityLogger,
 )
+from retail_data_product.adapters import PandasDataFrameEngine
 from retail_data_product.application.use_cases.silver.enrich_campaigns import (
     EnrichCampaigns,
 )
@@ -65,11 +62,13 @@ class TestEnrichCampaigns:
         campaigns_source = InMemoryDataSource(data=sample_campaigns_data)
         orders_source = InMemoryDataSource(data=sample_orders_data)
         target = InMemoryDataTarget(data=[])
+        dq_logger = InMemoryDataQualityLogger()
         use_case = EnrichCampaigns(
             campaigns_source=campaigns_source,
             orders_source=orders_source,
             campaigns_enriched_target=target,
             dataframe_engine=PandasDataFrameEngine,
+            data_quality_logger=dq_logger,
         )
 
         # When: Executing the use case

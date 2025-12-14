@@ -1,8 +1,8 @@
 from typing import Optional
-from retail_data_product.adapters import InMemoryDataTarget, PandasDataFrameEngine
+from tests.adapters import InMemoryDataTarget
+from retail_data_product.adapters import PandasDataFrameEngine
 from retail_data_product.application.ports import DataTarget
-from retail_data_product.domain.data_governance import Dataframe
-from retail_data_product.domain.data_governance import Schema
+from retail_data_product.domain.data_governance import Dataframe, Schema
 from tests.templates.ports.test_data_targets import DataTargetTestTemplate
 
 

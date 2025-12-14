@@ -33,7 +33,7 @@ class PandasDataFrameEngine(DataFrameEngine):
 
     def collect(self) -> list[dict]:
         # Replace NaN with None for proper null handling
-        return self.pdf.where(pd.notna(self.pdf), None).to_dict(orient="records")
+        return self.pdf.where(pd.notna(self.pdf), None).to_dict(orient="records")  # pyright: ignore[reportArgumentType]
 
     def colums_contains(self, column_name: str, value: Any) -> bool:
         if column_name in self.pdf.columns:
@@ -71,27 +71,17 @@ class PandasDataFrameEngine(DataFrameEngine):
         if not isinstance(other, PandasDataFrameEngine):
             other = PandasDataFrameEngine.create_from_list_of_dict(other.collect())
         self.pdf = self.pdf.merge(
-            other.pdf, left_on=left_on, right_on=right_on, how=how
-        )  # type: ignore
+            other.pdf,
+            left_on=left_on,
+            right_on=right_on,
+            how=how,  # pyright: ignore[reportArgumentType]
+        )
 
     def add_column_from_expression(self, column_name: str, expression) -> None:
         self.pdf[column_name] = expression(self.pdf)
 
     def group_by_and_aggregate(self, group_columns: list[str], agg_dict: dict) -> None:
         self.pdf = self.pdf.groupby(group_columns, as_index=False).agg(agg_dict)
-
-    def convert_column_type(self, column: str, target_type: DataType) -> None:
-        if column in self.pdf.columns:
-            if target_type == DataType.DOUBLE:
-                self.pdf[column] = pd.to_numeric(self.pdf[column], errors="coerce")
-            elif target_type == DataType.INTEGER:
-                self.pdf[column] = pd.to_numeric(
-                    self.pdf[column], errors="coerce"
-                ).astype("Int64")
-            elif target_type == DataType.STRING:
-                self.pdf[column] = self.pdf[column].astype(str)
-            elif target_type in (DataType.DATETIME, DataType.DATE):
-                self.pdf[column] = pd.to_datetime(self.pdf[column], errors="coerce")
 
     def filter_rows_by_condition(
         self,
@@ -112,9 +102,6 @@ class PandasDataFrameEngine(DataFrameEngine):
                 self.pdf = self.pdf[self.pdf[column] == value].reset_index(drop=True)
             elif operator == "!=":
                 self.pdf = self.pdf[self.pdf[column] != value].reset_index(drop=True)
-
-    def select_columns(self, columns: list[str]) -> None:
-        self.pdf = self.pdf[columns]
 
     def rename_column(self, old_name: str, new_name: str) -> None:
         if old_name in self.pdf.columns:
@@ -164,12 +151,6 @@ class PandasDataFrameEngine(DataFrameEngine):
 
     def count_rows(self) -> int:
         return len(self.pdf)
-
-    def get_min_max_values(self, column: str) -> tuple[Any, Any]:
-        if column not in self.pdf.columns:
-            return (None, None)
-
-        return (self.pdf[column].min(), self.pdf[column].max())
 
     def enforce_schema(self, target_schema: Schema) -> None:
         # Create a new dataframe with the target schema

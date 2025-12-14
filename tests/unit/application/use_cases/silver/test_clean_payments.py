@@ -1,14 +1,11 @@
-"""
-Minimalistic unit tests for CleanPayments use case.
-"""
-
 import pytest
 
-from retail_data_product.adapters import (
+from tests.adapters import (
     InMemoryDataSource,
     InMemoryDataTarget,
-    PandasDataFrameEngine,
+    InMemoryDataQualityLogger,
 )
+from retail_data_product.adapters import PandasDataFrameEngine
 from retail_data_product.application.use_cases.silver.clean_payments import (
     CleanPayments,
 )
@@ -43,10 +40,12 @@ class TestCleanPayments:
         # Given: A use case configured with in-memory adapters
         source = InMemoryDataSource(data=sample_payments_raw_data)
         target = InMemoryDataTarget(data=[])
+        dq_logger = InMemoryDataQualityLogger()
         use_case = CleanPayments(
             payments_raw_source=source,
             payments_cleaned_target=target,
             dataframe_engine=PandasDataFrameEngine,
+            data_quality_logger=dq_logger,
         )
 
         # When: Executing the use case

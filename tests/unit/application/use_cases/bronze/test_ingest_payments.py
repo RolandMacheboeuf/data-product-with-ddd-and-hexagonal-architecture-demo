@@ -1,14 +1,11 @@
-"""
-Minimalistic unit tests for IngestPayments use case.
-"""
-
 import pytest
 
-from retail_data_product.adapters import (
+from tests.adapters import (
     InMemoryDataSource,
     InMemoryDataTarget,
-    PandasDataFrameEngine,
+    InMemoryDataQualityLogger,
 )
+from retail_data_product.adapters import PandasDataFrameEngine
 from retail_data_product.application.use_cases.bronze.ingest_payments import (
     IngestPayments,
 )
@@ -41,10 +38,12 @@ class TestIngestPayments:
         # Given: A use case configured with in-memory adapters
         source = InMemoryDataSource(data=sample_payments_data)
         target = InMemoryDataTarget(data=[])
+        dq_logger = InMemoryDataQualityLogger()
         use_case = IngestPayments(
             payments_source=source,
             payments_target=target,
             dataframe_engine=PandasDataFrameEngine,
+            data_quality_logger=dq_logger,
         )
 
         # When: Executing the use case

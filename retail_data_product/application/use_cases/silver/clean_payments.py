@@ -1,10 +1,14 @@
-from typing import Type, Optional
+from typing import Type, Sequence
 
-from ...ports import DataSource, DataTarget, DataFrameEngine
+from ...ports import DataSource, DataTarget, DataFrameEngine, DataQualityLogger
 from ..base_etl_use_case import BaseETLUseCase
 
-from ....domain.retail_data_domain import PaymentsCleaned, CleanPaymentsTfFlow
-from ....domain.data_governance import Dataframe, Table, TransformationFlow
+from ....domain.data_governance import Dataframe, TableDefinition, DataQualityRule
+from ....domain.retail.payments import (
+    PAYMENTS_CLEANED,
+    ValidPaymentStatusRule,
+    CleanPaymentStatusRule,
+)
 
 
 class CleanPayments(BaseETLUseCase):
@@ -22,21 +26,26 @@ class CleanPayments(BaseETLUseCase):
         payments_raw_source: DataSource,
         payments_cleaned_target: DataTarget,
         dataframe_engine: Type[DataFrameEngine],
+        data_quality_logger: DataQualityLogger,
     ):
         """
         Args:
             payments_raw_source (DataSource): bronze.payments_raw table
             payments_cleaned_target (DataTarget): silver.payments_cleaned table
             dataframe_engine (Type[DataFrameEngine]): data processing engine
+            data_quality_logger (DataQualityLogger): logger for data quality results
         """
-        super().__init__(payments_cleaned_target, dataframe_engine)
+        super().__init__(payments_cleaned_target, dataframe_engine, data_quality_logger)
         self._payments_raw_source = payments_raw_source
 
     def fetch_data(self) -> Dataframe:
         return self._payments_raw_source.fetch(self._dataframe_engine)
 
-    def get_transformation_flow(self) -> Optional[TransformationFlow]:
-        return CleanPaymentsTfFlow()
+    def get_target_table(self) -> TableDefinition:
+        return PAYMENTS_CLEANED
 
-    def get_target_table(self) -> Table:
-        return PaymentsCleaned()
+    def get_quality_rules(self) -> Sequence[DataQualityRule]:
+        return (ValidPaymentStatusRule(),)
+
+    def get_transformation_rules(self) -> Sequence:
+        return (CleanPaymentStatusRule(),)

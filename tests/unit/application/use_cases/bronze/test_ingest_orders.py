@@ -1,14 +1,11 @@
-"""
-Minimalistic unit tests for IngestOrders use case.
-"""
-
 import pytest
 
-from retail_data_product.adapters import (
+from tests.adapters import (
     InMemoryDataSource,
     InMemoryDataTarget,
-    PandasDataFrameEngine,
+    InMemoryDataQualityLogger,
 )
+from retail_data_product.adapters import PandasDataFrameEngine
 from retail_data_product.application.use_cases.bronze.ingest_orders import (
     IngestOrders,
 )
@@ -39,10 +36,12 @@ class TestIngestOrders:
         # Given: A use case configured with in-memory adapters
         source = InMemoryDataSource(data=sample_orders_data)
         target = InMemoryDataTarget(data=[])
+        dq_logger = InMemoryDataQualityLogger()
         use_case = IngestOrders(
             orders_source=source,
             orders_target=target,
             dataframe_engine=PandasDataFrameEngine,
+            data_quality_logger=dq_logger,
         )
 
         # When: Executing the use case

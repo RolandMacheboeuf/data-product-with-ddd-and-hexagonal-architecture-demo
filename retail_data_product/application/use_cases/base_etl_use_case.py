@@ -1,9 +1,14 @@
 from abc import ABC, abstractmethod
-from typing import Type, Optional
+from typing import Type, Sequence
 
-from ..ports import DataTarget, DataFrameEngine
+from ..ports import DataTarget, DataFrameEngine, DataQualityLogger
 
-from ...domain.data_governance import Dataframe, Table, TransformationFlow
+from ...domain.data_governance import (
+    Dataframe,
+    DataQualityRule,
+    DataQualityChecker,
+    TableDefinition,
+)
 
 
 class BaseETLUseCase(ABC):
@@ -12,7 +17,7 @@ class BaseETLUseCase(ABC):
 
     This class provides the common orchestration for:
     1. Fetching data from source(s)
-    2. Applying transformations (optional)
+    2. Applying transformations
     3. Validating data quality
     4. Writing to target
 
@@ -24,9 +29,11 @@ class BaseETLUseCase(ABC):
         self,
         data_target: DataTarget,
         dataframe_engine: Type[DataFrameEngine],
+        data_quality_logger: DataQualityLogger,
     ):
         self._data_target = data_target
         self._dataframe_engine = dataframe_engine
+        self.data_quality_logger = data_quality_logger
 
     @abstractmethod
     def fetch_data(self) -> Dataframe:
@@ -41,25 +48,34 @@ class BaseETLUseCase(ABC):
         """
 
     @abstractmethod
-    def get_target_table(self) -> Table:
+    def get_target_table(self) -> TableDefinition:
         """
-        Get the target table definition (domain aggregate).
+        Get the target table definition (domain value object).
 
         Returns:
-            The Table aggregate that defines the target schema and DQ rules
+            The TableDefinition that defines the target schema
         """
 
-    def get_transformation_flow(self) -> Optional[TransformationFlow]:
+    @abstractmethod
+    def get_quality_rules(self) -> Sequence[DataQualityRule]:
         """
-        Get the transformation flow to apply (if any).
+        Get the data quality rules to apply.
+
+        Returns:
+            Sequence of DataQualityRule to evaluate
+        """
+
+    def get_transformation_rules(self) -> Sequence:
+        """
+        Get the transformation rules to apply.
 
         Override this method if transformations are needed.
-        Default implementation returns None (no transformations).
+        Default implementation returns empty sequence (no transformations).
 
         Returns:
-            TransformationFlow to apply, or None if no transformations needed
+            Sequence of transformation rules with an `apply(df)` method
         """
-        return None
+        return ()
 
     def execute(self):
         """
@@ -67,21 +83,28 @@ class BaseETLUseCase(ABC):
 
         This is the Template Method that orchestrates the ETL process:
         1. Fetch data
-        2. Apply transformations (if any)
+        2. Apply transformations
         3. Validate data quality
         4. Write to target
         """
         # Step 1: Fetch data
         df = self.fetch_data()
 
-        # Step 2: Apply transformations (if any)
-        transformation_flow = self.get_transformation_flow()
-        if transformation_flow is not None:
-            transformation_flow.apply(df)
+        # Step 2: Apply transformations
+        for rule in self.get_transformation_rules():
+            rule.apply(df)
 
         # Step 3: Validate data quality
         target_table = self.get_target_table()
-        dq_report = target_table.evaluate_dataframe_compatibility(df)
+        quality_rules = self.get_quality_rules()
+
+        dq_report = DataQualityChecker.check(
+            df=df,
+            rules=quality_rules,
+            table_name=target_table.name,
+        )
+
+        self.data_quality_logger.log(dq_report)
 
         # For critical failures, abort the workflow
         # (non-critical failures like REMOVE_ROW, FLAG, LOG are already handled)
@@ -90,6 +113,6 @@ class BaseETLUseCase(ABC):
         # Step 4: Write to target
         assert (
             target_table.primary_key is not None
-        ), f"{target_table.table_name} domain definition does not contain a primary key which is required for upsert"
+        ), f"{target_table.name} domain definition does not contain a primary key which is required for upsert"
 
         self._data_target.upsert(df, target_table.primary_key[0])

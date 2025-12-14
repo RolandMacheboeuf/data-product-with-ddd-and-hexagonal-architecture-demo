@@ -136,21 +136,6 @@ class SparkDataFrameEngine(DataFrameEngine):
 
         self.sdf = self.sdf.groupBy(*group_columns).agg(*spark_aggs)
 
-    def convert_column_type(self, column: str, target_type: DataType) -> None:
-        if column in self.sdf.columns:
-            if target_type == DataType.DOUBLE:
-                self.sdf = self.sdf.withColumn(column, F.col(column).cast(DoubleType()))
-            elif target_type == DataType.INTEGER:
-                self.sdf = self.sdf.withColumn(
-                    column, F.col(column).cast(IntegerType())
-                )
-            elif target_type == DataType.STRING:
-                self.sdf = self.sdf.withColumn(column, F.col(column).cast(StringType()))
-            elif target_type == DataType.DATETIME:
-                self.sdf = self.sdf.withColumn(
-                    column, F.col(column).cast(TimestampType())
-                )
-
     def filter_rows_by_condition(
         self,
         column: str,
@@ -171,9 +156,6 @@ class SparkDataFrameEngine(DataFrameEngine):
                 self.sdf = self.sdf.filter(col_ref == value)
             elif operator == "!=":
                 self.sdf = self.sdf.filter(col_ref != value)
-
-    def select_columns(self, columns: list[str]) -> None:
-        self.sdf = self.sdf.select(*columns)
 
     def rename_column(self, old_name: str, new_name: str) -> None:
         if old_name in self.sdf.columns:
@@ -252,16 +234,6 @@ class SparkDataFrameEngine(DataFrameEngine):
 
     def count_rows(self) -> int:
         return self.sdf.count()
-
-    def get_min_max_values(self, column: str) -> tuple[Any, Any]:
-        if column not in self.sdf.columns:
-            return (None, None)
-
-        result = self.sdf.agg(
-            F.min(column).alias("min_val"), F.max(column).alias("max_val")
-        ).collect()[0]
-
-        return (result["min_val"], result["max_val"])
 
     def enforce_schema(self, target_schema: Schema) -> None:
         # Build list of columns with correct types
